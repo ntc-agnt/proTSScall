@@ -44,6 +44,6 @@ dev / deep-analysis agent.
 
 @.claude/ntc-ecosystem.md
 
-<sub>Generated from ntc-ecosystem-context @ 504275a on 2026-12-04 by make-repo-stub.sh. Do not
+<sub>Generated from ntc-ecosystem-context @ 715a7be on 2026-12-06 by make-repo-stub.sh. Do not
 hand-edit this block or `.claude/ntc-*`; regenerate from the meta-repo.</sub>
 <!-- END NTC ECOSYSTEM CONTEXT (generated) -->

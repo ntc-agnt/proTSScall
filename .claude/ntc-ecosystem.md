@@ -47,9 +47,9 @@ build their own `sbatch --dependency` DAGs by hand, which is **not** smartSlurm.
   pipeline2, DOBBE_F, MHT, pauseIndex, proTSScall, prepareBrowser, peakMorph.
   **2026-11 — additive, byte-identical `*_optimized` siblings** ship beside the originals (untouched,
   each with a byte-diff test): `trim_and_filter_{PE,SE}` (~8.5×), `bedgraphs2stdBedGraph` (~110× less
-  peak RAM), `extract_fragments` (deterministic BED), `bowtie2stdBedGraph`, and `make_heatmap_optimized` (~2–13× serial) +
-  `make_heatmap_optimized_parallel` (threaded, byte-identical at every `-t`; drop-in for the pipelines'
-  hard-coded `-t 6`). Static binaries; `normalize_bedGraph` left as-is. Detail → `nih-scripts` skill.
+  peak RAM), `extract_fragments` (deterministic BED), `bowtie2stdBedGraph`, and `make_heatmap_optimized`
+  (now the **multi-threaded** build — byte-identical at every `-t`; drop-in for the pipelines' hard-coded
+  `-t 6`; the earlier serial-only optimized archived). Static binaries; `normalize_bedGraph` left as-is. Detail → `nih-scripts` skill.
 
 ## Mapping (reads → alignments, coverage, DE)
 - **RNAseqMapping** — RNA-seq / TT-seq mapping w/ spike-in (**rAP**). In: PE FASTQ +
@@ -184,9 +184,9 @@ build their own `sbatch --dependency` DAGs by hand, which is **not** smartSlurm.
   accepted — see `reference/runAsPipeline-grammar.md`.
 - **TSScall ≠ proTSScall** (different mechanisms; proTSScall is not a fork).
 - **make_heatmap** binary (NIH_scripts) is a hard dependency for most analysis tools;
-  a byte-identical `make_heatmap_optimized` (~2–13× faster serial, C++11/`std::unordered_map`) and
-  `make_heatmap_optimized_parallel` (multi-threaded, byte-identical at every `-t`; drop-in for the
-  pipelines' hard-coded `-t 6`) are now available as static binaries.
+  a byte-identical, **multi-threaded** `make_heatmap_optimized` (C++11/`std::unordered_map`; byte-identical
+  at every `-t`; drop-in for the pipelines' hard-coded `-t 6`) is now a static binary — the earlier
+  serial-only optimized build is archived.
 - **smartSlurm ↔ slurmless are co-versioned.** slurmless now lives in-tree at
   `smartSlurm/development_sandbox/` (merged 2026-11-11; the standalone `slurmless_smartSlurm_testing` is
   **deprecated**). Any smartSlurm engine change must be **paired with a slurmless harness update**
