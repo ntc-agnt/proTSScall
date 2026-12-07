@@ -9,7 +9,8 @@ description: >
   (prod = NascentTranscriptionCore, agent = ntc-agnt fork), where 403s happen, and that prod
   stays overlay-free. Aliases: git, github, stage branch, push, commit, open PR, pull request,
   PR body, PR title, prefilled compare link, prod PR, propagate to prod, merge conflict, reconcile,
-  diverged, fork sync, repo state, version tag, versioning, tag scheme, propose version, git help.
+  diverged, fork sync, sync fork, resync fork, update fork from prod, repo state, version tag,
+  versioning, tag scheme, propose version, git help.
 ---
 
 # NTC git / GitHub workflow
@@ -70,8 +71,9 @@ git fetch --all
 git log --oneline --left-right --graph prod/main...agent/main   # < prod-only | > fork-only
 git branch -vv
 ```
-Then branch to: merge-conflict resolution · fork↔prod divergence (merge prod into agent,
-overlay stays fork-only — **never** `git reset --hard` blind or the GitHub "Sync fork" button)
+Then branch to: merge-conflict resolution · fork↔prod divergence (resync with `sync-from-prod.sh`
+/ Workflow 6 — merge prod into the fork, overlay stays fork-only — **never** `git reset --hard`
+blind or the GitHub "Sync fork" button)
 · "is my change upstream?" (`git branch --contains`, `git log prod/main..agent/main -- <file>`)
 · AppleDouble cruft in `status`/`diff` (clean it). Hand the human exact commands; read back
 their output before the next step.
@@ -125,10 +127,27 @@ The human then creates it on canonical NTC: `git tag -a vX.Y <merged-sha> -m "<s
 + `git push prod vX.Y`. Optional runtime provenance = the shared `ntc_version.{sh,R,py}` stamping block
 (`ntc_env:claude/add-version-stamp`); wire `ntc_log_version` only if already editing the driver setup.
 
+## Workflow 6 — resync the fork FROM prod (overlay-safe; replaces "Sync fork")
+After a feature merges to prod, bring prod's new code into the fork's `main` **without losing the
+overlay**. The overlay is a **persistent additive delta** (new files + a fenced `CLAUDE.md` block,
+disjoint from all prod code) that lives only on the fork — so the two directions use different tools:
+**prod → fork = merge (overlay kept); fork → prod = strip (Workflow 4).** The overlay never flows up.
+
+**Never use the GitHub "Sync fork" button.** On a diverged branch (the fork always is — it carries the
+overlay) its only action is *discard N commits and force to upstream*, which **deletes the overlay**.
+
+Instead: `scripts/sync-from-prod.sh [repo-dir]` — merges `prod/<branch>` into the fork's `<branch>`,
+keeps the overlay, and pushes. It auto-detects the `prod` (NascentTranscriptionCore) and fork
+(ntc-agnt) remotes, no-ops if already in sync, aborts on conflict (nothing pushed), and refuses to
+push if the overlay isn't present after the merge. **Run it where prod is reachable — the cluster
+clone** (both remotes); in a cloud session prod is out of scope, so it detects no prod remote and
+tells you to run on the cluster (`--dry-run` to preview; `--branch` for a non-`main` branch).
+
 ## Guardrails (nevers)
 Never commit on a default branch (use `claude/<topic>`) · never open/attempt an agent→prod PR
 from a cloud session · never whole-branch merge/PR to prod (overlay + AppleDouble leak) ·
-never `git reset --hard` or the "Sync fork" button to reconcile without a left-right check ·
+never the GitHub "Sync fork" button (it discards the overlay — use `sync-from-prod.sh`, Workflow 6)
+or a blind `git reset --hard` ·
 **never create or push git tags — propose the version in the PR; the human tags on canonical NTC** ·
 never retry a policy 403/400 — route it to the cluster/human · always strip AppleDouble ·
 commit footer carries the session URL, the PR body does not.
