@@ -150,4 +150,7 @@ never the GitHub "Sync fork" button (it discards the overlay — use `sync-from-
 or a blind `git reset --hard` ·
 **never create or push git tags — propose the version in the PR; the human tags on canonical NTC** ·
 never retry a policy 403/400 — route it to the cluster/human · always strip AppleDouble ·
-commit footer carries the session URL, the PR body does not.
+commit footer carries the session URL, the PR body does not ·
+**never create a branch/PR without first checking open branches + PRs (`git ls-remote`, `gh api
+…/pulls`) for overlapping work — claim non-trivial work with a line in `ntc-changelog.md`; a repo's
+code/PRs belong to its specialist, the `.claude/` overlay to EO (NTC-035).**
