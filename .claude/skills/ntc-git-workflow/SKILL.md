@@ -9,7 +9,7 @@ description: >
   (prod = NascentTranscriptionCore, agent = ntc-agnt fork), where 403s happen, and that prod
   stays overlay-free. Aliases: git, github, stage branch, push, commit, open PR, pull request,
   PR body, PR title, prefilled compare link, prod PR, propagate to prod, merge conflict, reconcile,
-  diverged, fork sync, repo state, git help.
+  diverged, fork sync, repo state, version tag, versioning, tag scheme, propose version, git help.
 ---
 
 # NTC git / GitHub workflow
@@ -99,9 +99,36 @@ required status check from `reference/prod-overlay-guard.yml` so any PR that sti
 or AppleDouble files is blocked automatically. The agent cannot merge prod (read-only) *and* cannot
 satisfy the review (it authors the PR; GitHub forbids self-approval).
 
+## Workflow 5 — version tagging (NTC-016): you PROPOSE, the human TAGS
+Significant tool states get informal **annotated git tags** `vMAJOR.MINOR` on the **canonical NTC**
+repo. **The agent never creates or pushes tags** (read-only on prod; tagging is a human action after
+merge) — it proposes the version in the PR. Full scheme: meta-repo `docs/version-tagging-proposal.md`;
+repo-specific state (current tag, in-flight mapping) lives in that fork's `.claude/ntc-brief-versioning.md`.
+
+**The rule (results-oriented — "could this change the data?"):**
+- **MAJOR** (`x.0`→`(x+1).0`): results **can** change — algorithm/params/defaults, reference or layout
+  handling, an underlying-tool upgrade that changes output, a wrong-output fix.
+- **MINOR** (`x.y`→`x.(y+1)`): results **unchanged** — refactor, logging/provenance, portability/config,
+  perf, **byte-identical tool swap**, docs, crash-only fix.
+- No tag: typos/comments/whitespace. **Unsure → MAJOR.**
+
+**Per-PR procedure:**
+```bash
+git describe --tags --always prod/main      # current version, e.g. v2.0 or v2.0-7-gabc1234
+```
+Classify your change → compute the next version (MAJOR → `v3.0`; MINOR → `v2.1`) → add a line to the
+**PR body** and a note to `.claude/ntc-changelog.md`:
+```
+Proposed version: vX.Y — affects results: yes|no — <one-line summary>
+```
+The human then creates it on canonical NTC: `git tag -a vX.Y <merged-sha> -m "<summary>; affects results: …"`
++ `git push prod vX.Y`. Optional runtime provenance = the shared `ntc_version.{sh,R,py}` stamping block
+(`ntc_env:claude/add-version-stamp`); wire `ntc_log_version` only if already editing the driver setup.
+
 ## Guardrails (nevers)
 Never commit on a default branch (use `claude/<topic>`) · never open/attempt an agent→prod PR
 from a cloud session · never whole-branch merge/PR to prod (overlay + AppleDouble leak) ·
 never `git reset --hard` or the "Sync fork" button to reconcile without a left-right check ·
+**never create or push git tags — propose the version in the PR; the human tags on canonical NTC** ·
 never retry a policy 403/400 — route it to the cluster/human · always strip AppleDouble ·
 commit footer carries the session URL, the PR body does not.

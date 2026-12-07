@@ -1,7 +1,7 @@
 {
   "source": "ntc-ecosystem-context",
   "skill": "protsscall",
-  "meta_sha": "a687fab",
+  "meta_sha": "ec7f12a",
   "generated": "2026-12-07",
   "managed_paths": [".claude/skills/protsscall", ".claude/skills/ntc-git-workflow", ".claude/skills/ntc-sandbox-bootstrap", ".claude/ntc-ecosystem.md", ".claude/reference/runAsPipeline-grammar.md", ".claude/ntc-coding-style.md", "REVIEW.md", ".claude/ntc-todo.md", ".claude/ntc-stub.json", "CLAUDE.md (marked block)"],
   "repo_owned_paths": [".claude/ntc-changelog.md"]
