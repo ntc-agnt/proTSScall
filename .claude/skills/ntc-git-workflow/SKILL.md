@@ -8,7 +8,8 @@ description: >
   git commands to diagnose state and resolve merges. Knows the two-remote topology
   (prod = NascentTranscriptionCore, agent = ntc-agnt fork), where 403s happen, and that prod
   stays overlay-free. Aliases: git, github, stage branch, push, commit, open PR, pull request,
-  PR body, PR title, merge conflict, reconcile, diverged, fork sync, repo state, git help.
+  PR body, PR title, prefilled compare link, prod PR, propagate to prod, merge conflict, reconcile,
+  diverged, fork sync, repo state, git help.
 ---
 
 # NTC git / GitHub workflow
@@ -77,11 +78,26 @@ their output before the next step.
 
 ## Workflow 4 — propagate code agent → prod (overlay-stripped)
 Prod stays overlay-free, so **never** merge/PR a whole fork branch to prod (it would drag the
-`.claude/` overlay + AppleDouble). Produce a **code-only** change:
-- `scripts/upstream-diff.sh <fork-dir> prod/main` (meta-repo) → overlay-stripped patch, **or**
-- on the cluster: `git checkout agent/<branch> -- <code paths>` onto a prod branch (exclude
-  `.claude/*`, the `CLAUDE.md` NTC block, and any `._*`/`.DS_Store`).
-Then the human opens the agent→prod PR in the UI with the Workflow-2 title/body.
+`.claude/` overlay + AppleDouble). The agent is **read-only on prod**: it prepares a clean branch
+and hands the human a ready link; **the human opens AND merges the prod PR in the UI.** Two routes:
+
+- **Web-streamlined (preferred) — `scripts/prepare-prod-pr.sh <fork-dir>`** (ships with this skill):
+  strips the overlay (+ the marked `CLAUDE.md` block + AppleDouble) at the branch tip, pushes a
+  clean `upstream/<topic>` branch to the fork, and prints a **prefilled GitHub compare link**
+  (`https://github.com/NascentTranscriptionCore/<repo>/compare/<base>...ntc-agnt:<repo>:<clean>?expand=1&title=…&body=…`)
+  plus the raw title/body (paste fallback if the body is too long to prefill). The human clicks →
+  reviews the diff → **Create pull request** → merges. Pass `--title/--body-file` (from Workflow 2 /
+  `ntc-prbody.sh`) for a full body; `--base` if prod's default isn't the fork's. The cross-fork
+  **three-dot** diff is overlay-free; for pristine prod *history* use GitHub **Squash and merge**.
+- **Cluster patch — `scripts/upstream-diff.sh <fork-dir> --from upstream/main`** (meta-repo script):
+  emits an overlay-stripped patch to `git apply` on a prod checkout when you'd rather build the
+  branch on the cluster (e.g. squashed onto `prod/main`).
+
+**Prod protection (human-configured; see BACKLOG NTC-034).** Prod master/main is hard-protected:
+require PR + your approving review + "do not allow bypass" + restrict who can merge → you. Add the
+required status check from `reference/prod-overlay-guard.yml` so any PR that still carries overlay
+or AppleDouble files is blocked automatically. The agent cannot merge prod (read-only) *and* cannot
+satisfy the review (it authors the PR; GitHub forbids self-approval).
 
 ## Guardrails (nevers)
 Never commit on a default branch (use `claude/<topic>`) · never open/attempt an agent→prod PR

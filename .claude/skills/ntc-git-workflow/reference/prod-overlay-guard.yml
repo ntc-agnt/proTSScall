@@ -1,0 +1,57 @@
+# prod-overlay-guard.yml — belt-and-suspenders guard for PROD repos (NascentTranscriptionCore).
+#
+# Purpose: HARD-fail any pull request whose diff introduces the ntc-agnt MANAGEMENT OVERLAY
+# (the `.claude/` context, REVIEW.md, the marked CLAUDE.md "NTC ECOSYSTEM CONTEXT" block) or
+# macOS AppleDouble cruft. Prod stays overlay-free (NTC-017); prepare-prod-pr.sh / upstream-diff.sh
+# already strip it, so this is the automatic safety net in case a branch slips through.
+#
+# THE HUMAN ADDS THIS TO EACH PROD REPO (the agent is read-only on prod and cannot push it):
+#   copy to .github/workflows/overlay-guard.yml on the prod default branch, then make
+#   "overlay-guard / guard" a REQUIRED status check in the branch protection / ruleset so a
+#   failing run blocks merge. Pairs with: require PR + your approving review + no bypass +
+#   restrict who can merge to the default branch -> just you (see NTC-034).
+#
+# Note: a required status check is independent of reviews — it blocks merge even for an admin
+# unless "do not allow bypass" is off. Keep bypass off.
+
+name: overlay-guard
+on:
+  pull_request:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reject management-overlay / AppleDouble paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # Files the PR adds/changes relative to the merge base.
+          mapfile -t changed < <(git diff --name-only --diff-filter=d "$BASE_SHA...$HEAD_SHA")
+          bad=()
+          for f in "${changed[@]}"; do
+            case "$f" in
+              .claude/skills/*|.claude/reference/*|.claude/ntc-*|.claude/README-ntc.md|REVIEW.md) bad+=("$f") ;;
+              *._*|*/._*|.DS_Store|*/.DS_Store) bad+=("$f") ;;
+            esac
+          done
+          # The marked CLAUDE.md block must never appear in a prod CLAUDE.md.
+          if git show "$HEAD_SHA:CLAUDE.md" 2>/dev/null | grep -q 'NTC ECOSYSTEM CONTEXT'; then
+            bad+=("CLAUDE.md (contains the generated 'NTC ECOSYSTEM CONTEXT' block)")
+          fi
+          if [ "${#bad[@]}" -gt 0 ]; then
+            echo "::error::This PR introduces ntc-agnt management overlay / AppleDouble files, which must not land in prod."
+            printf '  - %s\n' "${bad[@]}"
+            echo "Re-stage with prepare-prod-pr.sh or upstream-diff.sh (both strip the overlay), then re-push."
+            exit 1
+          fi
+          echo "OK: no overlay or AppleDouble paths in this PR."
