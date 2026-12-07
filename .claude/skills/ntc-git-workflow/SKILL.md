@@ -8,7 +8,7 @@ description: >
   git commands to diagnose state and resolve merges. Knows the two-remote topology
   (prod = NascentTranscriptionCore, agent = ntc-agnt fork), where 403s happen, and that prod
   stays overlay-free. Aliases: git, github, stage branch, push, commit, open PR, pull request,
-  PR body, PR title, prefilled compare link, prod PR, propagate to prod, merge conflict, reconcile,
+  PR body, PR title, compare link, prod PR, propagate to prod, merge conflict, reconcile,
   diverged, fork sync, sync fork, resync fork, update fork from prod, repo state, version tag,
   versioning, tag scheme, propose version, git help.
 ---
@@ -85,12 +85,12 @@ and hands the human a ready link; **the human opens AND merges the prod PR in th
 
 - **Web-streamlined (preferred) — `scripts/prepare-prod-pr.sh <fork-dir>`** (ships with this skill):
   strips the overlay (+ the marked `CLAUDE.md` block + AppleDouble) at the branch tip, pushes a
-  clean `upstream/<topic>` branch to the fork, and prints a **prefilled GitHub compare link**
-  (`https://github.com/NascentTranscriptionCore/<repo>/compare/<base>...ntc-agnt:<repo>:<clean>?expand=1&title=…&body=…`)
-  plus the raw title/body (paste fallback if the body is too long to prefill). The human clicks →
-  reviews the diff → **Create pull request** → merges. Pass `--title/--body-file` (from Workflow 2 /
-  `ntc-prbody.sh`) for a full body; `--base` if prod's default isn't the fork's. The cross-fork
-  **three-dot** diff is overlay-free; for pristine prod *history* use GitHub **Squash and merge**.
+  clean `upstream/<topic>` branch to the fork, and prints a **plain compare link**
+  (`https://github.com/NascentTranscriptionCore/<repo>/compare/<base>...ntc-agnt:<repo>:<clean>?expand=1`)
+  plus a **copy-paste PR title and fenced markdown body**. The human opens the link → pastes
+  title+body → reviews the diff → **Create pull request** → merges. Pass `--title/--body-file`
+  (from Workflow 2 / `ntc-prbody.sh`) for a full body; `--base` if prod's default isn't the fork's.
+  The cross-fork **three-dot** diff is overlay-free; for pristine prod *history* use GitHub **Squash and merge**.
 - **Cluster patch — `scripts/upstream-diff.sh <fork-dir> --from upstream/main`** (meta-repo script):
   emits an overlay-stripped patch to `git apply` on a prod checkout when you'd rather build the
   branch on the cluster (e.g. squashed onto `prod/main`).

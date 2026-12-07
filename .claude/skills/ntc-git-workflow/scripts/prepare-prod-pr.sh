@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# prepare-prod-pr.sh — stage an OVERLAY-STRIPPED branch on the fork and emit a prefilled
-# GitHub compare link for a fork -> prod (NascentTranscriptionCore) pull request.
+# prepare-prod-pr.sh — stage an OVERLAY-STRIPPED branch on the fork and emit a plain compare
+# link plus a copy-paste PR title and markdown body for a fork -> prod (NascentTranscriptionCore) PR.
 #
 # The human opens/merges PRs on github.com; the agent is read-only on prod and NEVER opens
-# the prod PR itself. This produces the two things that make the human's web step one click:
-#   1. a clean, overlay-free branch pushed to the fork (so prod has something to compare to), and
-#   2. a compare URL with the PR title + body pre-filled as query params.
-# The human clicks the link -> reviews the diff -> "Create pull request" -> (after review) merges.
+# the prod PR itself. This produces:
+#   1. a clean, overlay-free branch pushed to the fork (so prod has something to compare to),
+#   2. a plain compare URL (opens the PR form at the right base/head — no query-string stuffing), and
+#   3. a paste-ready PR title + fenced markdown body to copy into the form.
+# The human opens the link -> pastes title+body -> reviews the diff -> "Create pull request" -> merges.
 #
 # Why overlay-stripped: prod stays overlay-free (NTC-017). The fork carries the `.claude/`
 # management overlay on every branch; this removes it (+ the marked CLAUDE.md block, + macOS
@@ -134,25 +135,20 @@ else
   echo "[--no-push] clean branch built at ${CLEAN_SHA:0:9}; would push as $CLEAN_BR"
 fi
 
-# URL-encode title/body and emit the prefilled compare link.
-enc() { python3 -c 'import sys,urllib.parse as u; sys.stdout.write(u.quote(sys.stdin.read(), safe=""))' 2>/dev/null \
-        || perl -MURI::Escape -0777 -ne 'print uri_escape($_)'; }
-T_ENC="$(printf '%s' "$TITLE" | enc)"; B_ENC="$(printf '%s' "$BODY" | enc)"
-BASE_URL="https://github.com/${PROD_ORG}/${NAME}/compare/${BASE}...${FORK_ORG}:${NAME}:${CLEAN_BR}?expand=1"
-FULL_URL="${BASE_URL}&title=${T_ENC}&body=${B_ENC}"
+# Emit a plain compare link + a paste-ready PR title and markdown body (no query-string stuffing).
+COMPARE_URL="https://github.com/${PROD_ORG}/${NAME}/compare/${BASE}...${FORK_ORG}:${NAME}:${CLEAN_BR}?expand=1"
 
 echo
-echo "=== prefilled compare link (fork -> prod) ==="
-if [ "${#FULL_URL}" -gt 6000 ]; then
-  echo "# body too long to prefill reliably in a URL (${#FULL_URL} chars) — link prefills the TITLE;"
-  echo "# paste the body (printed below) into the web form."
-  echo "${BASE_URL}&title=${T_ENC}"
-else
-  echo "$FULL_URL"
-fi
+echo "=== compare link (fork -> prod) — opens the PR form at the right base/head ==="
+echo "$COMPARE_URL"
 echo
-echo "=== title (paste fallback) ==="; echo "$TITLE"
-echo "=== body (paste fallback) ==="; printf '%s\n' "$BODY"
+echo "=== PR title (copy) ==="
+echo "$TITLE"
 echo
-echo "Next: open the link, review the diff, Create pull request, then review+merge."
+echo "=== PR body (copy the block between the fences) ==="
+echo '```markdown'
+printf '%s\n' "$BODY"
+echo '```'
+echo
+echo "Next: open the link, paste the title + body, review the diff, Create pull request, then review+merge."
 echo "Agent does NOT open or merge the prod PR (read-only on prod); prod master is human-merge-only."

@@ -26,8 +26,9 @@ new session with it as a source, or just work on the cluster.
 
 **Getting code into prod (the model — see BACKLOG NTC-034).** The agent never opens or merges a
 prod PR; it stays **read-only on prod**. To propagate, run `scripts/prepare-prod-pr.sh` — it pushes
-an overlay-stripped `upstream/<topic>` branch to the fork and emits a **prefilled cross-fork compare
-link** the human clicks in the browser (the `compare/base...owner:head` 400 above is the *agent*
-calling the API from the session; the *human's browser* opens cross-fork PRs fine). Prod master/main
+an overlay-stripped `upstream/<topic>` branch to the fork and emits a **plain cross-fork compare
+link** (plus a paste-ready PR title + markdown body) the human opens in the browser (the
+`compare/base...owner:head` 400 above is the *agent* calling the API from the session; the *human's
+browser* opens cross-fork PRs fine). Prod master/main
 is hard-protected (require PR + human review + no bypass + merge restricted to the human), with the
 `reference/prod-overlay-guard.yml` required check as the automatic overlay backstop.
