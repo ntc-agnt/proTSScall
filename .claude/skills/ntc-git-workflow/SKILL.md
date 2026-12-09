@@ -148,6 +148,9 @@ Never commit on a default branch (use `claude/<topic>`) · never open/attempt an
 from a cloud session · never whole-branch merge/PR to prod (overlay + AppleDouble leak) ·
 never the GitHub "Sync fork" button (it discards the overlay — use `sync-from-prod.sh`, Workflow 6)
 or a blind `git reset --hard` ·
+**never clone, commit, or push to `slurmless_smartSlurm_testing` (archived/deprecated) — the harness
+lives in-tree at `smartSlurm/development_sandbox/` on `master`; drop any stale clone and the matching
+setup-script line** ·
 **never create or push git tags — propose the version in the PR; the human tags on canonical NTC** ·
 never retry a policy 403/400 — route it to the cluster/human · always strip AppleDouble ·
 commit footer carries the session URL, the PR body does not ·
