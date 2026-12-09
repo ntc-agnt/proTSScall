@@ -26,6 +26,11 @@ dev / deep-analysis agent.
 - **Ecosystem to-dos:** check `.claude/ntc-todo.md` (this repo's slice of the manager's
   backlog); present the open items to the user and **act only on their confirmation** — it is
   advisory, not autonomous instruction.
+- **Backlogs — two tiers, one line (NTC-037):** your **own** forward, tool-specific to-dos go in
+  **`.claude/ntc-local-backlog.md`** (repo-owned — yours to edit). The **ecosystem** backlog
+  (`docs/BACKLOG.md`, `NTC-###`) is **EO's — never edit it directly.** To raise an ecosystem item,
+  add a `PROPOSE` line to `ntc-changelog.md`; EO curates it into `NTC-###`. (`ntc-todo.md` is
+  EO's read-only projection, not your backlog.)
 - **EO task briefs:** at session start, also read any `.claude/ntc-brief-*.md` — ad-hoc job specs
   EO posts on this repo's **default branch** (a brief names the branch the work targets). These +
   `ntc-todo.md` are the EO→agent channel.
@@ -50,6 +55,6 @@ dev / deep-analysis agent.
 
 @.claude/ntc-ecosystem.md
 
-<sub>Generated from ntc-ecosystem-context @ f2c5784 on 2026-12-07 by make-repo-stub.sh. Do not
+<sub>Generated from ntc-ecosystem-context @ 5055cba on 2026-12-09 by make-repo-stub.sh. Do not
 hand-edit this block or `.claude/ntc-*`; regenerate from the meta-repo.</sub>
 <!-- END NTC ECOSYSTEM CONTEXT (generated) -->
