@@ -28,11 +28,15 @@
 #     and the merged bedGraph chroms share naming; a mismatch (chr1 vs 1) would
 #     otherwise yield all-zero coverage and call everything inactive, exit 0.
 #
-# OPTIMIZED TOOLCHAIN (byte-identical output): the per-strand bedGraph merge uses
-#   the optimized NIH_scripts build `bedgraphs2stdBedGraph_optimized` (a streaming
-#   k-way merge: ~110x lower peak memory, modestly faster, byte-identical .bedGraph
-#   on sorted pipeline input) where it is deployed, falling back to the standard
-#   build otherwise. make_heatmap is intentionally left as the standard build.
+# OPTIMIZED TOOLCHAIN (byte-identical output): both NIH_scripts steps prefer their
+#   optimized builds where deployed, falling back to the standard build otherwise.
+#   * bedgraphs2stdBedGraph_optimized -- streaming k-way merge: ~110x lower peak
+#     memory, modestly faster, byte-identical .bedGraph on sorted pipeline input.
+#   * make_heatmap_optimized -- the multi-threaded build, byte-identical at every
+#     -t. make_heatmap is the pipeline's wall-time bottleneck, so this is where the
+#     real speedup comes from. Its thread count is the optional 3rd CLI arg
+#     (default 6, matching the historical hard-coded -t 6); give the Slurm job that
+#     many cores (sbatch -c).
 #
 # NOT changed here (deferred): NTC-003 config-file portability -- the invoked-path
 #   -> scriptsPath detection block below is kept as-is for now.
@@ -111,7 +115,7 @@ argsArg <- which(startsWith(cArgs, "--args"))
 runningScript <- normalizePath(sapply(strsplit(cArgs[fileArg], "--file="), "[", 2))
 
 if (length(argsArg) == 0L || length(cArgs) < argsArg + 2L) {
-  stop("usage: Rscript proTSScall_optimized.R <tss.tes_list> <read_threshold>")
+  stop("usage: Rscript proTSScall_optimized.R <tss.tes_list> <read_threshold> [threads]")
 }
 tssPath <- cArgs[argsArg + 1]
 readThreshold <- as.numeric(cArgs[argsArg + 2])
@@ -120,6 +124,16 @@ if (!is.finite(readThreshold)) {
 }
 if (!file.exists(tssPath)) {
   stop(sprintf("TSS/TES list not found: %s", tssPath))
+}
+
+# Optional 3rd arg: make_heatmap thread count (default 6, the historical -t 6).
+# Give the Slurm job this many cores (sbatch -c). Output is byte-identical at any -t.
+nThreads <- 6L
+if (length(cArgs) >= argsArg + 3L) {
+  nThreads <- suppressWarnings(as.integer(cArgs[argsArg + 3]))
+  if (is.na(nThreads) || nThreads < 1L) {
+    stop(sprintf("threads (optional 3rd arg) must be a positive integer; got '%s'", cArgs[argsArg + 3]))
+  }
 }
 
 tssList <- read.table(tssPath, sep = "\t", row.names = 1, stringsAsFactors = F)
@@ -142,25 +156,38 @@ if (startsWith(runningScript, "/n/data1/cores/ntc")) {
   scriptsPath <- "/n/data1/cores/ntc/scripts"
 }
 
-# Resolve the bedGraph-merge binary: prefer the optimized (streaming, ~110x lower
-# peak memory, byte-identical output) build where deployed, else the standard
-# build; stop if neither exists. make_heatmap is left as the standard build.
+# Resolve the two NIH_scripts binaries. For each, prefer the optimized build where
+# deployed and fall back to the standard build (each optimized build is byte-
+# identical to its standard counterpart); stop if neither exists.
 # NIH_scripts base (relocated 2026-11 from .../scripts/AdelmanLab/NIH_scripts to
 # .../scripts/NascentTranscriptionCore/NIH_scripts); defined once so a future move
 # -- or NTC-003 config -- is a one-line change.
 nihBase <- paste(scriptsPath, "NascentTranscriptionCore/NIH_scripts", sep = "/")
-makeHeatmapBin <- paste(nihBase, "make_heatmap/make_heatmap", sep = "/")
-b2stdDir <- paste(nihBase, "bedgraphs2stdBedGraph", sep = "/")
-b2stdOpt <- paste(b2stdDir, "bedgraphs2stdBedGraph_optimized", sep = "/")
-b2stdStd <- paste(b2stdDir, "bedgraphs2stdBedGraph", sep = "/")
-if (file.exists(b2stdOpt)) {
-  b2stdBin <- b2stdOpt
-} else if (file.exists(b2stdStd)) {
-  message(sprintf("note: optimized merge build not found (%s); using standard bedgraphs2stdBedGraph", b2stdOpt))
-  b2stdBin <- b2stdStd
-} else {
-  stop(sprintf("bedgraphs2stdBedGraph not found: looked for %s and %s", b2stdOpt, b2stdStd))
+
+# Prefer <optimized> if present, else <standard>, else stop -- shared by both tools.
+resolveBin <- function(optPath, stdPath, label) {
+  if (file.exists(optPath)) {
+    optPath
+  } else if (file.exists(stdPath)) {
+    message(sprintf("note: optimized %s not found (%s); using standard build", label, optPath))
+    stdPath
+  } else {
+    stop(sprintf("%s not found: looked for %s and %s", label, optPath, stdPath))
+  }
 }
+
+# bedGraph merge: streaming k-way build (~110x lower peak memory), byte-identical.
+b2stdDir <- paste(nihBase, "bedgraphs2stdBedGraph", sep = "/")
+b2stdBin <- resolveBin(paste(b2stdDir, "bedgraphs2stdBedGraph_optimized", sep = "/"),
+                       paste(b2stdDir, "bedgraphs2stdBedGraph", sep = "/"),
+                       "bedgraphs2stdBedGraph")
+
+# make_heatmap: multi-threaded build (byte-identical at every -t). This is the
+# wall-time bottleneck, so the optimized build is where the real speedup comes from.
+mhDir <- paste(nihBase, "make_heatmap", sep = "/")
+makeHeatmapBin <- resolveBin(paste(mhDir, "make_heatmap_optimized", sep = "/"),
+                             paste(mhDir, "make_heatmap", sep = "/"),
+                             "make_heatmap")
 
 # ---------------------------------------------------------------------------
 # Merge per-sample 3' bedGraphs into one forward / one reverse track
@@ -211,7 +238,7 @@ if (length(bgChroms) > 0L && length(intersect(listChroms, bgChroms)) == 0L) {
 # ---------------------------------------------------------------------------
 # make_heatmap matrix (+/- 2 kb, 25-bp bins)
 # ---------------------------------------------------------------------------
-run(paste(makeHeatmapBin, " -t 6 -l s -s s --nohead -p bedGraphs/forward/", outPrefix, "_F.bedGraph -m bedGraphs/reverse/", outPrefix, "_R.bedGraph -- ", tssPath, " ", final_pro_tss_dir, "/", outPrefix, "_", tssPrefix, "_25mer_+-2kb.txt -2000 25 160", sep = ""))
+run(paste(makeHeatmapBin, " -t ", nThreads, " -l s -s s --nohead -p bedGraphs/forward/", outPrefix, "_F.bedGraph -m bedGraphs/reverse/", outPrefix, "_R.bedGraph -- ", tssPath, " ", final_pro_tss_dir, "/", outPrefix, "_", tssPrefix, "_25mer_+-2kb.txt -2000 25 160", sep = ""))
 
 tssMat <- read.table(paste(final_pro_tss_dir, "/", outPrefix, "_", tssPrefix, "_25mer_+-2kb.txt", sep = ""), header = T, sep = "\t", row.names = 1)
 # the activity score sums TSS..+150 (bins X0.24 .. X125.149); fail if absent.

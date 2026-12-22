@@ -57,6 +57,15 @@ inactive/active split → dominant pick → dedup → `+250/−250` gene-body sh
 file writes) on real reads. It needs the compiled NIH tools (`make_heatmap`,
 `bedgraphs2stdBedGraph`) and a real pipeline2 outdir — both O2-only.
 
+> **Note — Gate B also covers the toolchain swap.** The optimized build prefers
+> `bedgraphs2stdBedGraph_optimized` **and** `make_heatmap_optimized` (falling back
+> to the standard builds), while the original calls the standard builds. Both
+> optimized builds are byte-identical to their standard counterparts (per their
+> own NIH_scripts byte-diff tests), so Gate B's `IDENTICAL` result additionally
+> confirms that swap on real data. To isolate *just* the R-logic change, point the
+> optimized build's `nihBase` at the standard binaries (or remove the
+> `*_optimized` binaries from `PATH`) so both runs use the same toolchain.
+
 Run on **at least one** real dataset; **two or three** (different genome / depth /
 sample count) is stronger.
 
