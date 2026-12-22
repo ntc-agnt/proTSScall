@@ -42,29 +42,34 @@ Run from the **top level of an NTC PRO-seq output directory** (`outdir/`) — th
 directory that contains a `bedGraphs/` subdirectory:
 
 ```bash
-Rscript /path/to/proTSScall.R <tss.tes_list> <read_threshold>
+Rscript /path/to/proTSScall.R <tss.tes_list> <read_threshold> [threads]
 ```
 
 | argument | meaning |
 |---|---|
 | `tss.tes_list` | **Full path** to the TSS/TES candidate list, a `*_formakeheatmap.txt` file (e.g. `hg38.basic_formakeheatmap.txt`). |
 | `read_threshold` | TSS-proximal read cutoff. A TSS with **more than** this many reads in TSS→+150 is "active"; `<=` is "inactive". Typical value: `4`. |
+| `threads` *(optional)* | `make_heatmap` thread count (default `6`). make_heatmap is the wall-time bottleneck and runs multi-threaded, so more threads = faster; output is **byte-identical at any value**. Give the Slurm job this many cores (`sbatch -c`). |
 
 Example (HMS O2, Slurm):
 
 ```bash
 #!/bin/bash
 #SBATCH -p short
-#SBATCH -t 0-3
-#SBATCH --mem=50G
+#SBATCH -t 0-1
+#SBATCH --mem=32G
 #SBATCH -c 6
 
 module load gcc/6.2.0 R/4.0.1
-Rscript /path/to/proTSScall.R /path/to/hg38.basic_formakeheatmap.txt 4
+# 3rd arg = make_heatmap threads; keep it equal to -c above
+Rscript /path/to/proTSScall.R /path/to/hg38.basic_formakeheatmap.txt 4 6
 ```
 
-`-c 6` matches the hard-coded `make_heatmap -t 6`; `--mem` is sized by genome +
-list size (50G is ample for human).
+Keep `-c` equal to the `threads` arg (both default 6): `make_heatmap` is the
+wall-time bottleneck and now runs multi-threaded, so more cores = faster at any
+`-t` (byte-identical) — raise both together (e.g. `12`/`12`) for a faster run.
+`--mem` is sized by genome + list size; the optimized merge keeps peak memory
+low, so ~32G is ample for human — check `MaxRSS` on the first run and trim.
 
 ---
 
@@ -116,7 +121,8 @@ semantics).
 1. **Merge** per-sample 3′ bedGraphs into one forward and one reverse track
    (`bedgraphs2stdBedGraph`), under `bedGraphs/forward/` and `bedGraphs/reverse/`.
 2. **Build a make_heatmap matrix** over every candidate TSS, **TSS ± 2 kb in
-   25-bp bins** (`make_heatmap -t 6 -l s -s s --nohead … -2000 25 160`). Matrix
+   25-bp bins** (`make_heatmap -t <threads> -l s -s s --nohead … -2000 25 160`;
+   threads = optional 3rd arg, default 6). Matrix
    columns are bins named `X<start>.<end>` (e.g. `X0.24`, `X25.49`, …).
 3. **Score TSS-proximal activity** = row-sum over bins **`X0.24` through
    `X125.149`**, i.e. the six 25-bp bins spanning **TSS → +150**.
@@ -217,10 +223,13 @@ unaffected).**
   (exit 0).
 - Resume-safe `mkdir -p` / `ln -rsf`.
 
-**Optimized toolchain (byte-identical output).** The per-strand bedGraph merge
-prefers the streaming `bedgraphs2stdBedGraph_optimized` build (~110× lower peak
-memory, byte-identical on sorted pipeline input) where deployed, falling back to
-the standard build otherwise. `make_heatmap` is left as the standard build.
+**Optimized toolchain (byte-identical output).** Both NIH_scripts steps prefer
+their optimized builds where deployed, falling back to the standard build:
+- `bedgraphs2stdBedGraph_optimized` — streaming merge, ~110× lower peak memory,
+  byte-identical on sorted pipeline input.
+- `make_heatmap_optimized` — the multi-threaded build, byte-identical at every
+  `-t`. make_heatmap is the wall-time bottleneck, so this is the main speedup; its
+  thread count is the optional 3rd CLI arg (default 6).
 
 ### Validation
 
