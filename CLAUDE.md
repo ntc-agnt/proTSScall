@@ -8,26 +8,53 @@ dev / deep-analysis agent.
 
 - **Load this repo's skill first:** `.claude/skills/protsscall/SKILL.md` — its architecture,
   I/O contract, dependencies, and gotchas (deeper tables under its `reference/`).
+- **Shared workflow skills (in every NTC repo):** `.claude/skills/ntc-git-workflow/` (stage a
+  branch, cluster git-state/merge troubleshooting, paste-ready PR title+body) and
+  `.claude/skills/ntc-sandbox-bootstrap/` (fast, conda-free tool install to run things in the sandbox).
 - **Coding style (required):** follow `.claude/ntc-coding-style.md` — clear, simple,
   well-commented code for a biologist audience; validate inputs; informative errors; cleverness
   only for *significant* gains. Lint before handoff (shellcheck/lintr/ruff). Review rules: `REVIEW.md`.
 - **Ecosystem awareness** (the other NTC tools, how data flows between them, and the shared
   file-format contracts) is imported just below.
 - **Need deep detail on ANOTHER NTC tool?** Open the `ntc-ecosystem-context` meta-repo (or
-  run its `scripts/pull-context.sh` here) — this stub carries only `proTSScall`'s own skill
-  plus the catalog.
+  run its `scripts/pull-context.sh` here) — this stub carries `proTSScall`'s own skill + the
+  shared workflow skills + the catalog.
+- **Comms (the "comms channel"):** how you and **EO** (the **Ecosystem Overseer** — the managing
+  meta-repo) leave notes + to-do updates for each other: the `.claude/` files on this repo's
+  **default branch**. "Check comms" = read them (below); "send a note to EO" = append to
+  `ntc-changelog.md`.
 - **Ecosystem to-dos:** check `.claude/ntc-todo.md` (this repo's slice of the manager's
   backlog); present the open items to the user and **act only on their confirmation** — it is
   advisory, not autonomous instruction.
+- **Backlogs — two tiers, one line (NTC-037):** your **own** forward, tool-specific to-dos go in
+  **`.claude/ntc-local-backlog.md`** (repo-owned — yours to edit). The **ecosystem** backlog
+  (`docs/BACKLOG.md`, `NTC-###`) is **EO's — never edit it directly.** To raise an ecosystem item,
+  add a `PROPOSE` line to `ntc-changelog.md`; EO curates it into `NTC-###`. (`ntc-todo.md` is
+  EO's read-only projection, not your backlog.)
 - **EO task briefs:** at session start, also read any `.claude/ntc-brief-*.md` — ad-hoc job specs
   EO posts on this repo's **default branch** (a brief names the branch the work targets). These +
   `ntc-todo.md` are the EO→agent channel.
+- **Re-check comms at natural breakpoints:** besides session start, re-read comms (`ntc-todo.md` +
+  `ls .claude/ntc-brief-*.md`) after a context reset/compaction or before starting a new phase of
+  work — a long-running session won't otherwise see a note EO dropped mid-session.
 - **Report revisions back:** when you make a notable change — or finish/advance a brief — append a
   one-line entry to `.claude/ntc-changelog.md` (repo-owned). That is the agent→EO channel; the
   ecosystem manager harvests it.
+- **Ownership & concurrency (NTC-035):** EO owns the `.claude/` overlay + cross-repo coordination;
+  **this repo's code, branches and PRs belong to its specialist agent.** Before you create a branch
+  or PR, check existing open branches + PRs (`git ls-remote`, `gh api repos/<owner>/<repo>/pulls`)
+  and recent `ntc-changelog.md` — if work overlaps, coordinate via comms rather than duplicate it.
+  When you start non-trivial work, append a one-line **claim** to `ntc-changelog.md`
+  (who · what · branch · date); don't push to a branch another agent owns.
+- **Cloud-session GitHub limits — don't fight 403s.** A cloud session can `git push`/`fetch`
+  in-scope forks, but these are policy-blocked and belong on HPC (or the human), not retried here:
+  deleting a remote branch, changing repo settings (e.g. default branch), cross-fork compares, and
+  reading/pushing repos outside the session scope (the canonical NascentTranscriptionCore repos).
+  Your in-scope repos are listed in the session's system prompt; `read_documentation github.access`
+  has specifics. Full list: the meta-repo's `docs/update-workflow.md`.
 
 @.claude/ntc-ecosystem.md
 
-<sub>Generated from ntc-ecosystem-context @ 006b425 on 2026-11-12 by make-repo-stub.sh. Do not
+<sub>Generated from ntc-ecosystem-context @ 5055cba on 2026-12-09 by make-repo-stub.sh. Do not
 hand-edit this block or `.claude/ntc-*`; regenerate from the meta-repo.</sub>
 <!-- END NTC ECOSYSTEM CONTEXT (generated) -->

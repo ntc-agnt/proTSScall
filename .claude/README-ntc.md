@@ -16,12 +16,20 @@ repo's deep-analysis agent *and* is aware of the wider NTC ecosystem:
 - `.claude/ntc-todo.md` — this repo's slice of the ecosystem BACKLOG (a generated projection;
   advisory — surface to the user, act only on confirmation).
 - `.claude/ntc-changelog.md` — **repo-owned** (NOT overwritten): append a line here when you
-  make a notable revision, so the ecosystem manager can track it.
+  make a notable revision, so the ecosystem manager can track it; also where you **propose** an
+  ecosystem item up to EO (a `PROPOSE:` line — see below).
+- `.claude/ntc-local-backlog.md` — **repo-owned** (NOT overwritten): **your** forward backlog of
+  **tool-specific** to-dos that need no cross-repo coordination. Distinct from `ntc-todo.md` (EO's
+  read-only projection of the *ecosystem* backlog). You own this; EO never edits it (NTC-037).
 - `.claude/ntc-brief-*.md` — **ad-hoc task briefs from EO** (a specific job spec: what to change,
   why, how, acceptance test). Posted on this repo's **default branch**; a brief names which branch
   the actual *work* targets. `ntc-todo.md` indexes any open briefs.
 
 ## Comms channel — how notes pass between EO and this repo's agent
+**"Comms" / "comms channel"** = how agents and the overseer leave notes + to-do updates for each
+other: the files in `.claude/` on this repo's **default branch**. **"EO"** = the **Ecosystem
+Overseer** (the managing meta-repo). "Check comms" = read these files; "send a note to EO" = append
+to `ntc-changelog.md` below.
 All EO ↔ agent comms live in `.claude/` on this repo's **default branch** (the one branch every
 fresh session sees — so notes are findable without knowing a feature-branch name):
 - **EO → you:** `ntc-ecosystem.md` (standing context) · `ntc-todo.md` (backlog projection + an
@@ -29,7 +37,9 @@ fresh session sees — so notes are findable without knowing a feature-branch na
 - **you → EO:** append to `ntc-changelog.md` (repo-owned; EO harvests it).
 - **At session start, read** `ntc-ecosystem.md` + `ntc-todo.md` and `ls .claude/ntc-brief-*.md`
   on the default branch — even if you then switch to a feature branch to do the work.
+- **Re-check comms at natural breakpoints** — after a context reset/compaction, or before starting a
+  new phase of work — so a long-running session still picks up a note EO dropped mid-session.
 
 Edit the originals in the meta-repo and regenerate (`make-repo-stub.sh` /
 `refresh-ntc-context`); changes here will be overwritten. Generated from
-ntc-ecosystem-context @ 006b425 on 2026-11-12.
+ntc-ecosystem-context @ 5055cba on 2026-12-09.
