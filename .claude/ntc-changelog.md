@@ -27,3 +27,4 @@ Entry format (newest first):
 
 ## 2026-12-14 · claude/vibrant-clarke-6uqmti · NTC-001
 - test/ADOPTION_RUNBOOK.md: added the equivalence-gate runbook for adopting proTSScall_optimized.R as the default proTSScall.R (drop _optimized). Gate A unit harness (done), Gate B O2 real-data chr21/whole-genome end-to-end (5 data outputs byte-identical, complete.txt excluded), Gate C fail-fast-is-output-neutral, Gate D edge cases; plus archive-tag/rename/rewire/rollback mechanics. affects results: no (doc)
+- README.md: expanded from the terse usage note into a full reference (pipeline position, input bedGraph globbing + formakeheatmap column layout, step-by-step algorithm with exact dominant/dedup tie-breaks, make_heatmap bin math, output table, deps, O2 Slurm usage, and an implementation/validation section covering the vectorization + fail-fast guards + equivalence results) — to accompany the upstream adoption PR. affects results: no (doc)
