@@ -114,6 +114,43 @@ investigate before proceeding.
 > both runs at full copies of `$SRC`) to confirm equivalence at production size
 > and to measure the real speedup.
 
+### Suggested sbatch resources (fully-optimized, whole-genome run)
+
+Sizing for the production (whole-genome) run, grounded in the
+`make_heatmap_optimized` benchmarks (NIH_scripts `make_heatmap/README_optimized.md`
++ `NUMERICS.md`): 12M hits × 20k TSS peaks at **~543 MB @ `-t 6`** (vs ~404 MB
+serial), the workload is **memory-bandwidth-bound so thread scaling flattens past
+~4–6** (only ~1.4–2× over `-t 1`, never N×), and `bedgraphs2stdBedGraph_optimized`
+streams the merge at ~110× lower peak RAM. The remaining memory consumer is the R
+process holding the ~N×160 matrix (a full human TSS/TES list is a few hundred MB
+per copy).
+
+```bash
+#SBATCH -p short
+#SBATCH -t 0-0:30      # merge (streaming) + make_heatmap (seconds) + vectorized R = a few min
+#SBATCH -c 6           # make_heatmap_optimized flattens at ~4–6 threads; R logic is single-threaded
+#SBATCH --mem=8G       # mh peaks <1 GB even threaded; headroom for the R matrix at whole-genome size
+
+# threads arg (3rd positional) == -c, so make_heatmap runs -t 6:
+Rscript "$PT/proTSScall_optimized.R"  "$TSS"  <read_threshold>  6
+```
+
+- **`-c 6` / threads 6** — honest floor is 4 (the benchmark box was 4-core and
+  already captured most of the win); 6 matches the ecosystem's hard-coded `-t 6`
+  and grabs the last ~1.4×. Above 6 is wasted allocation.
+- **`--mem=8G`** — generous; lean target ~4 G once measured.
+- **`-t 0-0:30`** — absorbs filesystem/cluster variance; the compute is minutes.
+- **Byte-identity is not at risk from the `-t`:** `make_heatmap_optimized` is
+  byte-identical at *every* thread count (file-ordered delta replay), float data
+  included. The only divergence `NUMERICS.md` flags is signed/differential tracks
+  (WT−KO, log2FC); proTSScall feeds non-negative 3′ read counts, so it is in the
+  exact/`~1e-14` regime — no tolerance concern.
+- **Tighten from `sacct`:** after the first real run,
+  `sacct -j <id> --format=MaxRSS,Elapsed,AllocCPUS` → pull `--mem` and `-t` down
+  to the measured envelope.
+
+(chr21 Gate B/C runs are far smaller — `-c 2 --mem=4G -t 0-0:15` is plenty there.)
+
 ---
 
 ## Gate C — confirm the behavior changes are output-neutral on valid input
